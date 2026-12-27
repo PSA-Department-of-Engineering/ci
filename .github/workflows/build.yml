@@ -137,7 +137,7 @@ jobs:
   #    malformed subject silently ships nothing. Every repo, the portal included.
   # 3. The org's secrets gate: a pushed commit that introduces a credential fails the run.
   #    Every repo, the portal included.
-  # 4. The org's dependency gate: every npm and Python bundle the repo ships, audited for
+  # 4. The org's dependency gate: every npm, pnpm, Python and Maven bundle the repo ships, audited for
   #    known advisories, with the ones a repo accepts recorded in its root
   #    accepted-advisories.yaml (the composite says what counts). A repo with no bundles
   #    outside docs/ has nothing to audit and passes.
