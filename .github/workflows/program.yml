@@ -1,0 +1,129 @@
+# Reusable workflow for a program: the repository over a project's parts, each a git
+# submodule at parts/<name> recorded at its pin (REF-Program). A program ships nothing, so
+# its run is one job and no release. docs/program.md has the caller.
+#
+#   1. The gates every repository runs, over the program's own files: the intent audit,
+#      commit hygiene, the secrets scan and the dependency audit. The parts are cloned
+#      after them, so each part is judged by its own pipeline alone.
+#   2. The program's contract: its parts in .gitmodules, tests/system/, intent.yaml, no
+#      image or chart, and a caller that runs on push and takes workflow_dispatch.
+#   3. The parts at their pins: each cloned with its full history, refused when its pin is
+#      off its source branch or behind an earlier pin, then set at its pin.
+#   4. The system tests' proof the pins carry (tests/system/proof/): required once any part
+#      has moved, and published as the run's summary and an artifact when it proves them.
+#
+# The verdict is this job's check run, as on every other workflow here. Each step after
+# the first runs even when an earlier one failed, so a red run names every failure.
+#
+# The system tests run on the line that moves the pins, where the entry environment is
+# reachable; this workflow calls no environment.
+name: program
+
+on:
+  workflow_call:
+    inputs:
+      runner:
+        description: >-
+          Runner scale set to run on. A fork of a program repository has no access to this
+          org's self-hosted scale set, so a fork's own runs fall back to a GitHub-hosted
+          runner, as in build.yml.
+        type: string
+        default: arc-dind
+      intent-audit:
+        description: Audit the program's intent.yaml with csd-intent.
+        type: boolean
+        default: true
+      dependency-audit:
+        description: Audit the npm, pnpm, Python and Maven bundles in the program's own files.
+        type: boolean
+        default: true
+    secrets:
+      PARTS_READ_TOKEN:
+        required: false
+        description: >-
+          A token that reads each part's repository (contents read). The workflow token
+          reads the program alone, so a private part is cloned with this one. Unset, the
+          parts are cloned without a token, which reads public repositories alone.
+
+jobs:
+  program:
+    runs-on: ${{ github.event.repository.fork && 'ubuntu-latest' || inputs.runner }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      # The same PyPI constraints build.yml installs. PyYAML reads the caller for the contract.
+      - name: Install csd-intent and PyYAML
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyyaml "csd-intent~=1.0"
+
+      # parts/ holds only the empty folders of the gitlinks here, so the audit reads the
+      # program's own claims and tests alone.
+      - if: ${{ inputs.intent-audit }}
+        name: Audit intent.yaml (csd-intent)
+        run: csd-intent .
+
+      - name: Commit hygiene
+        if: ${{ !cancelled() }}
+        uses: PSA-Department-of-Engineering/ci/.github/actions/check-commit-hygiene@main
+
+      - name: Secrets scan
+        if: ${{ !cancelled() }}
+        uses: PSA-Department-of-Engineering/ci/.github/actions/secrets-scan@main
+
+      - name: Dependency audit
+        if: ${{ !cancelled() && inputs.dependency-audit }}
+        uses: PSA-Department-of-Engineering/ci/.github/actions/dependency-audit@main
+
+      # The pins are judged over the program's full history, and a shallow checkout is refused.
+      # No credential stays in the checkout: each part is read with its own token below.
+      - name: Check out the program with its full history
+        if: ${{ !cancelled() }}
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Program contract
+        if: ${{ !cancelled() }}
+        uses: PSA-Department-of-Engineering/ci/.github/actions/program@main
+        with:
+          operation: contract
+          caller: ${{ github.workflow_ref }}
+
+      - name: Check out the parts
+        if: ${{ !cancelled() }}
+        uses: PSA-Department-of-Engineering/ci/.github/actions/program@main
+        with:
+          operation: checkout
+          token: ${{ secrets.PARTS_READ_TOKEN }}
+
+      # Each pin on its part's source branch, moved forward only; each part is left at its
+      # pin, so the tree is the program as recorded. This check and the next read the commit
+      # and its own history alone: a dispatch, a push and a pull request get one verdict.
+      - name: Pins on their parts' source branches
+        if: ${{ !cancelled() }}
+        uses: PSA-Department-of-Engineering/ci/.github/actions/program@main
+        with:
+          operation: pins
+
+      - name: System tests' proof of the pins
+        id: proof
+        if: ${{ !cancelled() }}
+        uses: PSA-Department-of-Engineering/ci/.github/actions/program@main
+        with:
+          operation: proof
+
+      - name: Publish the system tests' proof
+        if: ${{ !cancelled() && steps.proof.outputs.report != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: system-tests-proof
+          path: tests/system/proof/
+          if-no-files-found: error

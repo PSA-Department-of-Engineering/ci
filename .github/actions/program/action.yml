@@ -1,0 +1,46 @@
+# A program's checks, as an action: program.py beside this file, at the ref the caller
+# names. Like the conformance action, it needs no second checkout of this repository and
+# no token of the caller's to reach these files. program.yml runs one operation per step,
+# so each check is its own line on the run:
+#   contract  the program's own files and its caller (needs PyYAML, which program.yml installs);
+#   checkout  each part cloned with its full history into parts/<name>;
+#   pins      each pin on its part's source branch, moved forward only, each part set at it;
+#   proof     the system tests' proof, required once a part moved; its report and title
+#             become this action's outputs when it proves the pins.
+# Secrets do not reach a composite action on their own: the parts' token arrives as an input.
+name: Program checks
+description: Check a program's contract, check out its parts at their pins, and read its system tests' proof.
+
+inputs:
+  operation:
+    description: One of contract, checkout, pins, proof.
+    required: true
+  token:
+    description: >-
+      checkout: a token that reads each part's repository (contents read). Empty, the
+      parts are cloned without one, which reads public repositories alone.
+    required: false
+    default: ""
+  caller:
+    description: "contract: the caller's workflow ref (github.workflow_ref)."
+    required: false
+    default: ""
+
+outputs:
+  report:
+    description: "proof: the path of the system tests' junit.xml, when the proof proves the pins."
+    value: ${{ steps.run.outputs.report }}
+  title:
+    description: "proof: where and when the system tests ran."
+    value: ${{ steps.run.outputs.title }}
+
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        OPERATION: ${{ inputs.operation }}
+        PARTS_READ_TOKEN: ${{ inputs.token }}
+        PROGRAM_CALLER: ${{ inputs.caller }}
+      run: python "$GITHUB_ACTION_PATH/program.py" "$OPERATION" --root "$GITHUB_WORKSPACE"

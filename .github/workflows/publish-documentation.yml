@@ -18,7 +18,7 @@ on:
       docs-origin:
         description: HTTPS origin of the installation's documentation portal
         type: string
-        default: https://docs.psaengineering.dev
+        default: https://docs.chaos-architect.dev
       runner:
         type: string
         default: arc-dind

@@ -1,0 +1,98 @@
+{
+  "groupId": "shop.example",
+  "artifactId": "cart-service",
+  "version": "1.0.0",
+  "type": "pom",
+  "scope": "",
+  "classifier": "",
+  "optional": "false"
+}
+{
+  "groupId": "shop.example",
+  "artifactId": "cart-domain",
+  "version": "1.0.0",
+  "type": "jar",
+  "scope": "",
+  "classifier": "",
+  "optional": "false",
+  "children": [
+    {
+      "groupId": "shop.example.lib",
+      "artifactId": "money-lib",
+      "version": "1.2.0",
+      "type": "jar",
+      "scope": "compile",
+      "classifier": "",
+      "optional": "false"
+    }
+  ]
+}
+{
+  "groupId": "shop.example",
+  "artifactId": "cart-boot",
+  "version": "1.0.0",
+  "type": "jar",
+  "scope": "",
+  "classifier": "",
+  "optional": "false",
+  "children": [
+    {
+      "groupId": "shop.example",
+      "artifactId": "cart-domain",
+      "version": "1.0.0",
+      "type": "jar",
+      "scope": "compile",
+      "classifier": "",
+      "optional": "false",
+      "children": [
+        {
+          "groupId": "shop.example.lib",
+          "artifactId": "money-lib",
+          "version": "1.2.0",
+          "type": "jar",
+          "scope": "compile",
+          "classifier": "",
+          "optional": "false"
+        }
+      ]
+    },
+    {
+      "groupId": "shop.example.lib",
+      "artifactId": "yaml-lib",
+      "version": "1.4",
+      "type": "jar",
+      "scope": "compile",
+      "classifier": "",
+      "optional": "false"
+    },
+    {
+      "groupId": "shop.example.lib",
+      "artifactId": "json-lib",
+      "version": "2.1.0",
+      "type": "jar",
+      "scope": "compile",
+      "classifier": "",
+      "optional": "false",
+      "children": [
+        {
+          "groupId": "shop.example.lib",
+          "artifactId": "json-annotations",
+          "version": "2.1.0",
+          "type": "jar",
+          "scope": "compile",
+          "classifier": "",
+          "optional": "false"
+        },
+        {
+          "groupId": "shop.example.lib",
+          "artifactId": "json-core",
+          "version": "2.1.0",
+          "type": "jar",
+          "scope": "compile",
+          "classifier": "",
+          "optional": "false"
+        }
+      ]
+    }
+  ]
+}

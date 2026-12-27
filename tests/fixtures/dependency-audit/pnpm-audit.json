@@ -1,0 +1,95 @@
+{
+  "advisories": {
+    "1300001": {
+      "findings": [
+        {
+          "version": "3.2.0",
+          "paths": [
+            "apps__web>form-lib"
+          ],
+          "dev": false,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1300001,
+      "title": "Form parsing exhausts memory on nested fields",
+      "module_name": "form-lib",
+      "vulnerable_versions": "<3.2.1",
+      "patched_versions": ">=3.2.1",
+      "severity": "high",
+      "cwe": "CWE-770",
+      "github_advisory_id": "GHSA-aaaa-bbbb-0005",
+      "url": "https://github.com/advisories/GHSA-aaaa-bbbb-0005"
+    },
+    "1300002": {
+      "findings": [
+        {
+          "version": "1.0.4",
+          "paths": [
+            "date-lib"
+          ],
+          "dev": false,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1300002,
+      "title": "Date parsing is slow on long input",
+      "module_name": "date-lib",
+      "vulnerable_versions": "<1.0.5",
+      "patched_versions": ">=1.0.5",
+      "severity": "moderate",
+      "cwe": "CWE-1333",
+      "github_advisory_id": "GHSA-aaaa-bbbb-0006",
+      "url": "https://github.com/advisories/GHSA-aaaa-bbbb-0006"
+    },
+    "1300003": {
+      "findings": [
+        {
+          "version": "0.9.0",
+          "paths": [
+            "apps__api>parse-lib"
+          ],
+          "dev": false,
+          "optional": false,
+          "bundled": false
+        },
+        {
+          "version": "0.8.2",
+          "paths": [
+            "apps__web>form-lib>parse-lib"
+          ],
+          "dev": false,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1300003,
+      "title": "Prototype pollution in parse",
+      "module_name": "parse-lib",
+      "vulnerable_versions": "<0.9.1",
+      "patched_versions": null,
+      "severity": "critical",
+      "cwe": "CWE-1321",
+      "cves": [
+        "CVE-2026-1003"
+      ],
+      "github_advisory_id": "GHSA-aaaa-bbbb-0009",
+      "url": "https://github.com/advisories/GHSA-aaaa-bbbb-0009"
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 1,
+      "high": 1,
+      "critical": 1
+    },
+    "dependencies": 323,
+    "devDependencies": 0,
+    "optionalDependencies": 96,
+    "totalDependencies": 419
+  }
+}

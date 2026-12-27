@@ -1,0 +1,133 @@
+{
+  "SchemaVersion": 2,
+  "ArtifactName": "build.cdx.json",
+  "ArtifactType": "cyclonedx",
+  "Results": [
+    {
+      "Target": "Java",
+      "Class": "lang-pkgs",
+      "Type": "jar",
+      "Packages": [
+        {
+          "ID": "shop.example.lib:json-annotations:2.1.0",
+          "Name": "shop.example.lib:json-annotations",
+          "Identifier": {
+            "PURL": "pkg:maven/shop.example.lib/json-annotations@2.1.0",
+            "UID": "json-annotations"
+          },
+          "Version": "2.1.0"
+        },
+        {
+          "ID": "shop.example.lib:json-core:2.1.0",
+          "Name": "shop.example.lib:json-core",
+          "Identifier": {
+            "PURL": "pkg:maven/shop.example.lib/json-core@2.1.0",
+            "UID": "json-core"
+          },
+          "Version": "2.1.0"
+        },
+        {
+          "ID": "shop.example.lib:json-lib:2.1.0",
+          "Name": "shop.example.lib:json-lib",
+          "Identifier": {
+            "PURL": "pkg:maven/shop.example.lib/json-lib@2.1.0",
+            "UID": "json-lib"
+          },
+          "Version": "2.1.0"
+        },
+        {
+          "ID": "shop.example.lib:money-lib:1.2.0",
+          "Name": "shop.example.lib:money-lib",
+          "Identifier": {
+            "PURL": "pkg:maven/shop.example.lib/money-lib@1.2.0",
+            "UID": "money-lib"
+          },
+          "Version": "1.2.0"
+        },
+        {
+          "ID": "shop.example.lib:yaml-lib:1.4",
+          "Name": "shop.example.lib:yaml-lib",
+          "Identifier": {
+            "PURL": "pkg:maven/shop.example.lib/yaml-lib@1.4",
+            "UID": "yaml-lib"
+          },
+          "Version": "1.4"
+        }
+      ],
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2026-1001",
+          "PkgID": "shop.example.lib:json-lib:2.1.0",
+          "PkgName": "shop.example.lib:json-lib",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/shop.example.lib/json-lib@2.1.0",
+            "UID": "json-lib"
+          },
+          "InstalledVersion": "2.1.0",
+          "Status": "fixed",
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-1001",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory maven",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Amaven"
+          },
+          "Title": "json-lib: deserialization of untrusted type names",
+          "Severity": "HIGH",
+          "References": [
+            "https://github.com/advisories/GHSA-aaaa-bbbb-0004",
+            "https://nvd.nist.gov/vuln/detail/CVE-2026-1001"
+          ],
+          "FixedVersion": "2.1.1"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-1002",
+          "PkgID": "shop.example.lib:yaml-lib:1.4",
+          "PkgName": "shop.example.lib:yaml-lib",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/shop.example.lib/yaml-lib@1.4",
+            "UID": "yaml-lib"
+          },
+          "InstalledVersion": "1.4",
+          "Status": "affected",
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-1002",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory maven",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Amaven"
+          },
+          "Title": "yaml-lib: constructor runs arbitrary code",
+          "Severity": "CRITICAL",
+          "References": [
+            "https://nvd.nist.gov/vuln/detail/CVE-2026-1002"
+          ]
+        },
+        {
+          "VulnerabilityID": "GHSA-aaaa-bbbb-0007",
+          "PkgID": "shop.example.lib:money-lib:1.2.0",
+          "PkgName": "shop.example.lib:money-lib",
+          "PkgIdentifier": {
+            "PURL": "pkg:maven/shop.example.lib/money-lib@1.2.0",
+            "UID": "money-lib"
+          },
+          "InstalledVersion": "1.2.0",
+          "Status": "fixed",
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/ghsa-aaaa-bbbb-0007",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory maven",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Amaven"
+          },
+          "Title": "money-lib: rounding leaks precision",
+          "Severity": "MEDIUM",
+          "References": [
+            "https://github.com/advisories/GHSA-aaaa-bbbb-0007"
+          ],
+          "FixedVersion": "1.2.1"
+        }
+      ]
+    }
+  ]
+}
