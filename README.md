@@ -53,7 +53,7 @@ jobs:
 
 Inputs: `node-version` (default `22`), `npm-scope` (default `@psa-department-of-engineering`), `runner` (default `ubuntu-latest`).
 
-One-time repo settings the caller needs: **Settings â†’ Actions â†’ General â†’ Allow GitHub Actions to create and approve pull requests** (so release-please can open the release PR), and a branch-protection rule on `main` that marks the caller's `tests` checks required (so a release PR cannot merge red).
+One-time repo settings the caller needs: **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests** (so release-please can open the release PR), and a branch-protection rule on `main` that marks the caller's `tests` checks required (so a release PR cannot merge red).
 
 ### `program.yml`: programs
 
@@ -79,7 +79,7 @@ jobs:
 ## Conventions
 
 - Both workflows enforce the platform's commit convention before releasing, via the shared `check-commit-hygiene` composite over every commit a push introduced; the convention itself (the admitted types, what each releases, the no-trailer rule) is documented once, on the platform portal's GitOps delivery page under "Commit convention". The `types` list in the composite is its source.
-- In a monorepo, scope the commit to the package (`fix(csd-intent): â€¦`) so only that package's version moves.
+- In a monorepo, scope the commit to the package (`fix(csd-intent): …`) so only that package's version moves.
 - Both workflows also run a **secrets gate** before releasing, via the shared `secrets-scan` composite: [gitleaks](https://github.com/gitleaks/gitleaks) scans the commits a push introduced and fails the run when one adds a credential, so a leaked secret is never tagged, published, or built into an image. It needs no per-repo config; a repo with a false positive drops a root `.gitleaks.toml` (`[extend] useDefault = true` plus an `allowlists` entry) to suppress it. The gitleaks version is pinned in the composite and moves for every workflow at once.
 - `build.yml` also enforces a **dependency gate** before releasing, via the shared `dependency-audit` composite: `npm audit --omit=dev` (high and critical advisories) over every tracked `package-lock.json`, and pip-audit over every `pyproject.toml` with a `[project]` table and every `requirements.txt`, outside `docs/` and test harnesses. pnpm lockfiles and Maven builds are audited too, and report first until 2027-01-11: [The dependency audit](docs/dependency-audit.md) has what each ecosystem reads and counts. The release `needs` it, so a repo carrying an advisory it has not accepted is never tagged, published, or built into an image; the finding is printed and written to the job summary of the run that refused it. **The two ecosystems sit at different floors, deliberately**: npm counts high and critical only, while pip-audit reports no severity at all, so every advisory it finds counts. The Python floor is therefore zero, which is the stricter bar and the one a Python repo should expect. A repo accepts an advisory it cannot fix and is not affected by with an entry in a root `accepted-advisories.yaml`:
 
