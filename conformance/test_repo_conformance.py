@@ -221,6 +221,16 @@ def test_docs_honor_docs_base(repo_root: Path, deploy_repo: str) -> None:
     dockerfile = docs / "Dockerfile"
     assert dockerfile.is_file(), f"{deploy_repo}: docs/ has no Dockerfile"
     df = dockerfile.read_text(encoding="utf-8")
+    assert re.search(r"site\s*:\s*process\.env\.SITE_URL\b", config), (
+        f"{deploy_repo}: derive the canonical site from SITE_URL"
+    )
+    assert re.search(r"(?m)^ARG SITE_URL\b", df.split("RUN npm run build")[0]), (
+        f"{deploy_repo}: declare ARG SITE_URL in the docs build stage"
+    )
+    values = yaml.safe_load((repo / "k8s/values.yaml").read_text(encoding="utf-8"))
+    assert values["images"]["docs"]["tag"] == "docs-current", (
+        f"{deploy_repo}: images.docs.tag must default to docs-current"
+    )
     assert "ARG DOCS_BASE" in df, (
         f"{deploy_repo}: docs/Dockerfile must declare ARG DOCS_BASE and pass it to the build"
     )
@@ -275,6 +285,32 @@ def test_has_ci_caller(repo_root: Path, deploy_repo: str) -> None:
         f"{deploy_repo}: .github/workflows/build.yml must call the shared reusable workflow "
         "(uses: <your organisation's ci repo>/.github/workflows/build.yml@...), not a copied build (ADR-019)"
     )
+
+
+@intent("INT-FOUNDRY-013")
+def test_documentation_publisher(repo_root: Path, deploy_repo: str) -> None:
+    """The book follows its own source on main and is republishable by hand."""
+    workflows = _repo_dir(repo_root, deploy_repo) / ".github/workflows"
+    build = yaml.safe_load((workflows / "build.yml").read_text(encoding="utf-8"))
+    caller = workflows / "documentation.yml"
+    assert caller.is_file(), f"{deploy_repo}: missing documentation.yml"
+    workflow = yaml.safe_load(caller.read_text(encoding="utf-8"))
+    events = workflow.get("on", workflow.get(True, {}))  # PyYAML reads unquoted on as True
+    assert "workflow_dispatch" in events
+    assert events["push"]["branches"] == ["main"]
+    assert set(events["push"]["paths"]) == {"docs/**", ".github/workflows/documentation.yml"}
+    job = workflow["jobs"]["publish"]
+    source, = (j for j in build["jobs"].values()
+               if "/.github/workflows/build.yml@" in j.get("uses", ""))
+    assert not source.get("with", {}).get("docs-base"), "Only the platform builds the root portal"
+    ci = source["uses"].split("/.github/")[0]
+    assert job["uses"] == f"{ci}/.github/workflows/publish-documentation.yml@main"
+    assert job["permissions"] == {"contents": "read", "packages": "write"}
+    inputs = job["with"]
+    assert inputs["app-name"] == deploy_repo
+    assert inputs.get("image-name", deploy_repo) == deploy_repo
+    assert inputs.get("docs-base", f"/apps/{deploy_repo}") == f"/apps/{deploy_repo}"
+    assert re.fullmatch(r"https://[a-z0-9.-]+", inputs["docs-origin"])
 
 
 @intent("INT-FOUNDRY-063")
@@ -1323,6 +1359,7 @@ def _local_released_set(repo: Path, app: str) -> set[str] | None:
             image = str(service.get("image") or name)
             released.add(image.split("/")[-1].split(":")[0].lower())
     if (repo / "docs" / "Dockerfile").is_file():
+        assert f"{app}-docs" not in released, "Only the documentation workflow publishes the book"
         released.add(f"{app}-docs")
     return released
 

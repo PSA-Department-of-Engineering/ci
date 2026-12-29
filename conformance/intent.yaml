@@ -103,9 +103,9 @@ INT-FOUNDRY-010:
   criticality: medium
 
 INT-FOUNDRY-013:
-  version: 1.1.0
+  version: 1.2.0
   status: active
-  statement: "Every deploy repo MUST ship .github/workflows/build.yml that calls the shared reusable workflow of its own organisation's ci repository (<organisation>/<ci repo>/.github/workflows/build.yml), rather than a copied build."
+  statement: "Every deploy repo MUST ship .github/workflows/build.yml that calls the shared reusable workflow of its own organisation's ci repository (<organisation>/<ci repo>/.github/workflows/build.yml), and a documentation.yml caller of the same CI repository’s publish-documentation.yml for book changes and manual publication."
   rationale: "One reusable build/release workflow is the single source of build truth (ADR-019); a per-repo copy drifts. The thin caller is how a repo opts into CI without duplicating it, the build-side mirror of the platform-side ArgoCD Application (INT-FOUNDRY-011)."
   test:
     scope: integration
@@ -116,9 +116,9 @@ INT-FOUNDRY-013:
 # --- shared PostgreSQL isolation (ADR-026); database claims are 014..017 ---
 
 INT-FOUNDRY-018:
-  version: 1.0.0
+  version: 1.1.0
   status: active
-  statement: "Every deploy repo's docs MUST honor DOCS_BASE: docs/astro.config.* derives Astro `base` from DOCS_BASE, and docs/Dockerfile declares ARG DOCS_BASE, feeds it into the build, and serves the built site under that prefix."
+  statement: "Every deploy repo's docs MUST honor DOCS_BASE: docs/astro.config.* derives Astro `base` from DOCS_BASE, and docs/Dockerfile declares ARG DOCS_BASE, feeds it into the build, and serves the built site under that prefix. The build takes its canonical site from SITE_URL and images.docs.tag defaults to docs-current."
   rationale: "App docs mount under the central portal at /apps/<app> via a no-rewrite PathPrefix route (ADR-023). For that to resolve, every asset and link must be prefixed (Astro `base`) AND the built files must live under the prefix inside the image, because Astro's output is flat: `base` rewrites URLs but does not relocate files on disk. A docs site that ignores DOCS_BASE builds at / and collides with the portal's own root pages (ADR-018 Decision C/E). Static file check pre-CI; a build-time assertion that the emitted HTML references /apps/<app> is the CI-era upgrade."
   test:
     scope: integration

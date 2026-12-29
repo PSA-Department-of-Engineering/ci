@@ -30,3 +30,14 @@ def test_invalid_published_address_is_rejected(tmp_path, url, file):
     (tmp_path / file).write_text(content)
     with pytest.raises(ValueError):
         docs.verify(tmp_path, SITE)
+
+
+def test_empty_book_or_sibling_mount_cannot_pass_verification(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text("<p>Book</p>")
+    with pytest.raises(ValueError, match="canonical"):
+        docs.verify(tmp_path, SITE, "/apps/app")
+    page.write_text(f"<link rel='canonical' href='{SITE}/apps/app-two/'>")
+    with pytest.raises(ValueError, match="mount"):
+        docs.verify(tmp_path, SITE, "/apps/app")
+    assert docs.verify(tmp_path, SITE, "/apps/app-two") == 1

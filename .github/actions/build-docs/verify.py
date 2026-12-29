@@ -35,19 +35,23 @@ class PageLinks(HTMLParser):
             self.links.append(fields.get("href") or "")
 
 
-def verify(root, site):
+def verify(root, site, base="/"):
     expected = public_origin(site)
     parsed = urlsplit(site)
     if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
         raise ValueError("the site origin must not include the book path, a query or a fragment")
     if not (root / "index.html").is_file():
         raise ValueError("documentation has no index.html at its configured mount")
+    prefix = base.rstrip("/") + "/"
     checked = 0
+    canonical = 0
 
     def check(url, path):
         try:
             if public_origin(url) != expected:
                 raise ValueError("documentation references a different publication origin")
+            if not (urlsplit(url).path.rstrip("/") + "/").startswith(prefix):
+                raise ValueError(f"documentation escapes the mount {prefix}")
         except ValueError as exc:
             raise ValueError(f"{path.relative_to(root)}: {exc}") from exc
 
@@ -57,12 +61,15 @@ def verify(root, site):
         parser.close()
         for href in parser.links:
             check(href, path)
+            canonical += 1
             checked += 1
     for path in root.rglob("sitemap*.xml"):
         for loc in ET.parse(path).iter():
             if loc.tag.rsplit("}", 1)[-1] == "loc":
                 check((loc.text or "").strip(), path)
                 checked += 1
+    if not canonical:
+        raise ValueError("documentation has no canonical links")
     return checked
 
 
@@ -70,5 +77,6 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("root", type=Path)
     cli.add_argument("site")
+    cli.add_argument("base", nargs="?", default="/")
     args = cli.parse_args()
-    print(f"Verified {verify(args.root, args.site)} canonical and sitemap URLs.")
+    print(f"Verified {verify(args.root, args.site, args.base)} canonical and sitemap URLs.")

@@ -2,13 +2,13 @@
 
 Shared, reusable GitHub Actions workflows for `PSA-Department-of-Engineering` repos. A repo calls one of these with a thin `.github/workflows/*.yml`, so the build and release logic lives here once and cannot drift across repos.
 
-This repo is the **GitHub Actions distribution of the platform's CI contract**, named in the platform book: `/capabilities/delivery/#the-ci-contract` on the docs portal (`docs/src/content/docs/capabilities/delivery.md` in `foundry-platform`). A second CI is authored against that contract, never generated from these files, and proven by the same question: does a repo on this CI publish the three artifacts and a tag.
+This repo is the **GitHub Actions distribution of the platform's CI contract**, named in the platform book: `/capabilities/delivery/#the-ci-contract` on the docs portal (`docs/src/content/docs/capabilities/delivery.md` in `foundry-platform`). A second CI is authored against that contract, never generated from these files, and proven by the same question: does the app publish versioned runtime images and a chart, and independently publish its book by digest?
 
 ## Workflows
 
 ### `build.yml`: deployable services
 
-For a repo that ships a deployable artifact (app image(s), Helm chart, docs site). On push to `main`, semantic-release cuts a single repo-wide SemVer `vX.Y.Z` from Conventional Commits automatically (no PR: promotion is the real gate, per the platform's ADR-024), then builds and pushes whatever the repo ships to GHCR. Each step skips when its input is absent, so a docs-only repo and a full app share one workflow.
+On a releasing push to `main`, semantic-release cuts a repo-wide SemVer from Conventional Commits. The build publishes the runtime and test images and the chart at that version. The platform build also publishes the portal image at the chart version. Each app uses the independent publisher below for its book.
 
 Before the release runs, a `conformance` job audits the repo against the REF-AppContract section 4 app contract (`devops/`, `k8s/`, a `docs/` site that honors `DOCS_BASE`, the README sections, `.env.example`, `intent.yaml`) and runs `csd-intent` on its `intent.yaml`. The release `needs` it, so a non-conformant app is never tagged or published: this is where the platform's per-app repo-contract tests run, in the app's own CI where its files are checked out. The docs-only platform portal is not an onboardable app and opts out with `app-contract: false`.
 
@@ -27,7 +27,7 @@ jobs:
     secrets: inherit
 ```
 
-Inputs: `runner` (default `arc-dind`), `image-name` (default repo name), `docs-base` (default `/apps/<image-name>`; the platform portal passes `/`), `app-contract` (default `true`; the docs-only platform portal passes `false`).
+Inputs: `runner` (default `arc-dind`), `image-name` (default repo name), `docs-base` (empty for apps, `/` for the platform portal), `app-contract` (default `true`; the docs-only platform portal passes `false`).
 
 ### `library.yml`: library monorepos
 
@@ -53,7 +53,7 @@ jobs:
 
 Inputs: `node-version` (default `22`), `npm-scope` (default `@psa-department-of-engineering`), `runner` (default `ubuntu-latest`).
 
-One-time repo settings the caller needs: **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests** (so release-please can open the release PR), and a branch-protection rule on `main` that marks the caller's `tests` checks required (so a release PR cannot merge red).
+One-time repo settings the caller needs: **Settings â†’ Actions â†’ General â†’ Allow GitHub Actions to create and approve pull requests** (so release-please can open the release PR), and a branch-protection rule on `main` that marks the caller's `tests` checks required (so a release PR cannot merge red).
 
 ### `program.yml`: programs
 
@@ -79,7 +79,7 @@ jobs:
 ## Conventions
 
 - Both workflows enforce the platform's commit convention before releasing, via the shared `check-commit-hygiene` composite over every commit a push introduced; the convention itself (the admitted types, what each releases, the no-trailer rule) is documented once, on the platform portal's GitOps delivery page under "Commit convention". The `types` list in the composite is its source.
-- In a monorepo, scope the commit to the package (`fix(csd-intent): …`) so only that package's version moves.
+- In a monorepo, scope the commit to the package (`fix(csd-intent): â€¦`) so only that package's version moves.
 - Both workflows also run a **secrets gate** before releasing, via the shared `secrets-scan` composite: [gitleaks](https://github.com/gitleaks/gitleaks) scans the commits a push introduced and fails the run when one adds a credential, so a leaked secret is never tagged, published, or built into an image. It needs no per-repo config; a repo with a false positive drops a root `.gitleaks.toml` (`[extend] useDefault = true` plus an `allowlists` entry) to suppress it. The gitleaks version is pinned in the composite and moves for every workflow at once.
 - `build.yml` also enforces a **dependency gate** before releasing, via the shared `dependency-audit` composite: `npm audit --omit=dev` (high and critical advisories) over every tracked `package-lock.json`, and pip-audit over every `pyproject.toml` with a `[project]` table and every `requirements.txt`, outside `docs/` and test harnesses. pnpm lockfiles and Maven builds are audited too, and report first until 2027-01-11: [The dependency audit](docs/dependency-audit.md) has what each ecosystem reads and counts. The release `needs` it, so a repo carrying an advisory it has not accepted is never tagged, published, or built into an image; the finding is printed and written to the job summary of the run that refused it. **The two ecosystems sit at different floors, deliberately**: npm counts high and critical only, while pip-audit reports no severity at all, so every advisory it finds counts. The Python floor is therefore zero, which is the stricter bar and the one a Python repo should expect. A repo accepts an advisory it cannot fix and is not affected by with an entry in a root `accepted-advisories.yaml`:
 
@@ -94,6 +94,6 @@ jobs:
 
 ## Publish an engineering book independently
 
-An app can call `.github/workflows/publish-documentation.yml` from its own `.github/workflows/documentation.yml` on default-branch changes to `docs/**` or the caller itself. Add `workflow_dispatch` for an operator-initiated republish. Give the caller `contents: read` and `packages: write`, and pass the same fleet and image names as the app's release.
+Every app calls `.github/workflows/publish-documentation.yml` from its own `.github/workflows/documentation.yml` on default-branch changes to `docs/**` or the caller itself. Include `workflow_dispatch` for an operator-initiated republish. Give the caller `contents: read` and `packages: write`, and pass the fleet name in `app-name` and the canonical HTTPS origin in `docs-origin`. One book can serve several installs at the same path.
 
-The publisher verifies the book at its portal origin, publishes a source-specific `docs-<commit>` tag, then advances `docs-current` to that digest if the book and its caller still match the default branch. Its job summary records both references. The runtime app images, Helm chart and published application releases are outside this workflow. A docs component that tracks `docs-current` by digest can adopt a new book independently.
+The publisher verifies the book at its portal origin, publishes a source-specific `docs-<commit>` tag, then advances `docs-current` to that digest if the book and its caller still match the default branch. Its job summary records both references. The runtime app images, Helm chart and published application releases are outside this workflow. Image Updater tracks `docs-current` by digest and writes the immutable selection into the entry environment. Publish and verify the channel before enabling that binding.

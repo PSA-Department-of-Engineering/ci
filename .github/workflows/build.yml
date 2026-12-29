@@ -2,11 +2,9 @@
 #
 # A thin per-repo caller invokes this. It runs on the in-cluster ARC dind runners,
 # derives a SemVer from Conventional Commits with semantic-release (tag + GitHub
-# release), then builds and pushes whatever artifacts the repo ships to GHCR at
-# that version: the app image(s) (devops/), the Helm chart (k8s/), and the docs
-# site (docs/Dockerfile). Each step is skipped when its input is absent, so the
-# platform repo (docs-only) and a full app share one workflow. CI never deploys:
-# promotion is ArgoCD Image Updater (ADR-022).
+# release), then publishes runtime images and the chart at that version.
+# The platform chart also selects its matching portal image. Each app book
+# has its own publisher (publish-documentation.yml). CI never deploys.
 #
 # Before any release, the gates job runs the per-app conformance suite from
 # this repo's conformance/ directory (the single home of the chart-side
@@ -60,11 +58,11 @@ on:
         type: string
         default: ${{ github.event.repository.name }}
       image-name:
-        description: GHCR base name for the docs image and the single-Dockerfile fallback. Empty defaults to the app name.
+        description: GHCR base name for the platform portal image and the single-Dockerfile fallback. Empty defaults to the app name.
         type: string
         default: ''
       docs-base:
-        description: Base path for the docs site. Empty defaults to /apps/<app name>; the platform portal passes "/".
+        description: Root mount for the platform portal. Apps leave this empty.
         type: string
         default: ''
       app-contract:
@@ -232,7 +230,7 @@ jobs:
       # step below for that registry's own credential mechanics; unset, GHCR under
       # this owner. Lowercased at point of use (owner may carry uppercase).
       REG: ${{ vars.FOUNDRY_REGISTRY || format('ghcr.io/{0}', github.repository_owner) }}
-      # The docs image and the single-Dockerfile fallback are named for the app;
+      # The portal image and the single-Dockerfile fallback are named for the app;
       # image-name overrides that for a repo whose GHCR base differs.
       APP: ${{ inputs.image-name || inputs.app-name }}
     steps:
@@ -441,23 +439,11 @@ jobs:
             push_image "$REG/$APP:$VERSION"
           fi
 
-          # --- Docs site: base path /apps/<app> by default, "/" for the platform portal.
-          # --- The portal's /apps/ index renders from the install manifest inside the
-          # --- platform chart (ADR-032), so no registry rides into the docs build. ---
-          if [ -f docs/Dockerfile ]; then
-            BASE="${DOCS_BASE:-/apps/$APP}"
-            # No build secret: docs/Dockerfile's `npm ci` pulls
-            # @psa-department-of-engineering/* from the public npm registry
-            # (csd-library ADR-0003), which needs no credential.
+          # The installed platform chart selects this exact portal version.
+          if [ "$DOCS_BASE" = "/" ]; then
             DOCKER_BUILDKIT=1 docker build -f docs/Dockerfile \
-              --build-arg DOCS_BASE="$BASE" -t "$REG/$APP-docs:$VERSION" docs/
+              --build-arg DOCS_BASE=/ -t "$REG/$APP-docs:$VERSION" docs/
             push_image "$REG/$APP-docs:$VERSION"
-            # Retrying an older commit must not roll the latest docs back.
-            if [ "${GITHUB_RUN_ATTEMPT:-1}" -le 1 ] || [ "$(git ls-remote origin "$GITHUB_REF" | cut -f1)" = "$GITHUB_SHA" ]; then
-              if [ "${GITHUB_RUN_ATTEMPT:-1}" -gt 1 ]; then docker pull "$REG/$APP-docs:$VERSION"; fi
-              docker tag "$REG/$APP-docs:$VERSION" "$REG/$APP-docs:latest"
-              docker push "$REG/$APP-docs:latest" || { grant_refused; exit 1; }
-            fi
           fi
 
           # --- Helm chart (chart name comes from k8s/Chart.yaml; helm reads the

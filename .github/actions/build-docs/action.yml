@@ -34,4 +34,4 @@ runs:
         container=$(docker create "$IMAGE")
         trap 'docker rm "$container" >/dev/null' EXIT
         docker cp "$container:/usr/share/nginx/html${DOCS_BASE%/}/." "$site_root/"
-        python "$GITHUB_ACTION_PATH/verify.py" "$site_root" "$SITE_URL"
+        python "$GITHUB_ACTION_PATH/verify.py" "$site_root" "$SITE_URL" "$DOCS_BASE"

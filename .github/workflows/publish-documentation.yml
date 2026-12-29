@@ -18,7 +18,7 @@ on:
       docs-origin:
         description: HTTPS origin of the installation's documentation portal
         type: string
-        default: https://docs.psaengineering.dev
+        required: true
       runner:
         type: string
         default: arc-dind
@@ -35,11 +35,9 @@ concurrency:
 jobs:
   publish:
     if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: ${{ inputs.runner }}
+    runs-on: ${{ github.event.repository.fork && 'ubuntu-latest' || inputs.runner }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - uses: PSA-Department-of-Engineering/ci/.github/actions/secrets-scan@main
       - name: Sign in to the package registry
         env:
           REGISTRY_PASSWORD: ${{ github.token }}
@@ -54,7 +52,7 @@ jobs:
       - name: Publish the source image and current book
         shell: bash
         env:
-          OWNER: ${{ github.repository_owner }}
+          REGISTRY: ${{ vars.FOUNDRY_REGISTRY || format('ghcr.io/{0}', github.repository_owner) }}
           PACKAGE: ${{ inputs.image-name || inputs.app-name }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           LOCAL_IMAGE: foundry-book:${{ github.run_id }}-${{ github.run_attempt }}
@@ -63,7 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$PACKAGE" =~ ^[a-z0-9]+([._-][a-z0-9]+)*$ ]]
-          image="ghcr.io/${OWNER,,}/$PACKAGE-docs"
+          image="${REGISTRY,,}/$PACKAGE-docs"
           source="$image:docs-$GITHUB_SHA"
           # A rerun keeps the first image already published for this commit.
           if output=$(docker manifest inspect "$source" 2>&1); then
@@ -85,11 +83,13 @@ jobs:
           printf '%s\n' "$source@$digest" >> "$GITHUB_STEP_SUMMARY"
           git fetch --no-tags origin "$DEFAULT_BRANCH"
           # Other product changes can land while this builds. Only a newer book or publisher supersedes it.
-          if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- docs .github/workflows/documentation.yml; then
+          if git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- docs .github/workflows/documentation.yml; then
+            docker tag "$source" "$image:docs-current"
+          else
+            [[ $? == 1 ]] || exit 1
             echo 'A newer documentation revision owns the current channel.' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          docker tag "$source" "$image:docs-current"
           docker push "$image:docs-current"
           current=$(docker buildx imagetools inspect "$image:docs-current" --format '{{.Manifest.Digest}}')
           [[ "$current" == "$digest" ]]
