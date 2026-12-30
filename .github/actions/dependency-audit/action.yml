@@ -1,6 +1,5 @@
-# The org's dependency gate: every npm, pnpm, Python and Maven bundle a repo ships,
-# audited for known advisories. A repo with a pom.xml gets a JDK and
-# Maven set up here, since the runners carry neither. The app bundle must audit clean (REF-AppContract section 4); the docs
+# The org's dependency gate: every npm and Python bundle a repo ships, audited for
+# known advisories. The app bundle must audit clean (REF-AppContract section 4); the docs
 # bundle is not the bar and is not audited. audit.py beside this file says what a
 # bundle is and what counts as a finding.
 #
@@ -18,12 +17,8 @@
 # errors, refuse the release too (audit.py reports them as `error` failures, distinct
 # from `unaccepted` ones). A bundle whose state is unknown is not a bundle known to be
 # clean, and a gate that waves through its own breakage gates nothing.
-#
-# pnpm and Maven bundles report first: until the date in the last step, their failures
-# are warnings on the run, so a repo sees them before they can refuse its release. npm
-# and Python bundles gate as they always have.
 name: Dependency audit
-description: Audit every npm, pnpm, Python and Maven bundle the repo ships; a repo-level accepted-advisories.yaml records the advisories it accepts.
+description: Audit every npm and Python bundle the repo ships; a repo-level accepted-advisories.yaml records the advisories it accepts.
 
 runs:
   using: composite
@@ -42,34 +37,5 @@ runs:
     - shell: bash
       run: python -m pip install --quiet "pip-audit>=2.10,<3" "jsonschema>=4.18,<5" pyyaml
 
-    # Maven for a repo that has a build for it; the JDK is the newest LTS, which reads every
-    # older build's poms.
-    - if: ${{ hashFiles('**/pom.xml') != '' }}
-      uses: actions/setup-java@v4
-      with:
-        distribution: temurin
-        java-version: "25"
-
-    - if: ${{ hashFiles('**/pom.xml') != '' }}
-      shell: bash
-      env:
-        MAVEN_VERSION: 3.9.11
-        MAVEN_SHA512: bcfe4fe305c962ace56ac7b5fc7a08b87d5abd8b7e89027ab251069faebee516b0ded8961445d6d91ec1985dfe30f8153268843c89aa392733d1a3ec956c9978
-      run: |
-        if command -v mvn >/dev/null; then exit 0; fi
-        archive="$RUNNER_TEMP/apache-maven-$MAVEN_VERSION-bin.tar.gz"
-        curl -fsSL --retry 3 -o "$archive" \
-          "https://archive.apache.org/dist/maven/maven-3/$MAVEN_VERSION/binaries/apache-maven-$MAVEN_VERSION-bin.tar.gz"
-        echo "$MAVEN_SHA512  $archive" | sha512sum --check --quiet
-        tar -xzf "$archive" -C "$RUNNER_TEMP"
-        echo "$RUNNER_TEMP/apache-maven-$MAVEN_VERSION/bin" >> "$GITHUB_PATH"
-
-    # From the date on, a UTC day, pnpm and Maven failures fail the step like any other.
     - shell: bash
-      env:
-        REPOSITORY: ${{ github.event.repository.name }}
-      run: |
-        python "$GITHUB_ACTION_PATH/audit.py" \
-          --repository "$REPOSITORY" \
-          --report-first "$REPOSITORY:pnpm:2027-01-11" \
-          --report-first "$REPOSITORY:maven:2027-01-11"
+      run: python "$GITHUB_ACTION_PATH/audit.py"

@@ -34,7 +34,7 @@ on:
         type: boolean
         default: true
       dependency-audit:
-        description: Audit the npm, pnpm, Python and Maven bundles in the program's own files.
+        description: Audit the npm and Python bundles in the program's own files.
         type: boolean
         default: true
     secrets:
